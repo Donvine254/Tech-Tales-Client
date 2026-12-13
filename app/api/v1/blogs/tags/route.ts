@@ -1,14 +1,21 @@
+import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import prisma from "@/prisma/prisma";
 
-export async function GET() {
-  try {
-    const blogs = await prisma.blog.findMany({
+const getCachedBlogTags = unstable_cache(
+  () =>
+    prisma.blog.findMany({
       select: {
         tags: true,
       },
-      cacheStrategy: { ttl: 3600 },
-    });
+    }),
+  ["blog-tags"],
+  { revalidate: 3600, tags: ["blogs"] },
+);
+
+export async function GET() {
+  try {
+    const blogs = await getCachedBlogTags();
 
     const uniqueTags = new Set();
 

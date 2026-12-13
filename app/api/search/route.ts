@@ -1,8 +1,22 @@
 import Fuse from "fuse.js";
+import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { tagCategoryMap } from "@/constants";
 import prisma from "@/prisma/prisma";
 import { blogSelect } from "@/prisma/select";
+
+const getCachedPublishedBlogs = unstable_cache(
+	() =>
+		prisma.blog.findMany({
+			where: { status: "PUBLISHED" },
+			select: blogSelect,
+			orderBy: {
+				createdAt: "desc",
+			},
+		}),
+	["published-blogs"],
+	{ revalidate: 600, tags: ["blogs"] },
+);
 
 function expandQuery(query: string): string[] {
 	const normalized = query.toLowerCase();
@@ -19,14 +33,7 @@ export async function GET(req: Request) {
 	const query = searchParams.get("q") || "";
 
 	try {
-		const blogs = await prisma.blog.findMany({
-			where: { status: "PUBLISHED" },
-			select: blogSelect,
-			orderBy: {
-				createdAt: "desc",
-			},
-			cacheStrategy: { ttl: 600 },
-		});
+		const blogs = await getCachedPublishedBlogs();
 		if (!query) {
 			return NextResponse.json([]);
 		}

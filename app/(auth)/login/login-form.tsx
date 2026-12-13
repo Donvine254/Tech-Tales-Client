@@ -60,7 +60,10 @@ export function LoginForm({
 
   // function to login
   async function handleSubmit(data: LoginFormData) {
-    if (!token || !(await validateRecaptcha(token))) {
+    if (
+      process.env.NODE_ENV === "production" &&
+      (!token || !(await validateRecaptcha(token)))
+    ) {
       toast.error("Kindly complete the reCAPTCHA challenge");
       return;
     }
@@ -150,11 +153,13 @@ export function LoginForm({
                     Forgot your password?
                   </Link>
                 </div>
-                <GoogleReCaptcha
-                  onVerify={(token) => {
-                    setToken(token);
-                  }}
-                />
+                {process.env.NODE_ENV === "production" && (
+                  <GoogleReCaptcha
+                    onVerify={(token) => {
+                      setToken(token);
+                    }}
+                  />
+                )}
                 <Button
                   type="submit"
                   className="w-full hover:bg-blue-500 hover:text-white relative"

@@ -113,6 +113,7 @@ export async function SaveDraftBlog(data: BlogData, uuid: string) {
       },
     });
     updateTag(`user-${user.userId}-blogs`);
+    updateTag("blogs");
     if (data.path) {
       revalidatePath(`/read/${data.path}`);
     }
@@ -234,6 +235,7 @@ export async function deleteOrArchiveBlog(uuid: string) {
         where: { uuid },
       });
       revalidateTag(`user-${user.userId}-blogs`, "max");
+      updateTag("blogs");
       return {
         success: true,
         message: "Draft blog deleted successfully",
@@ -248,6 +250,7 @@ export async function deleteOrArchiveBlog(uuid: string) {
         },
       });
 
+      updateTag("blogs");
       return {
         success: true,
         message: "Published blog archived successfully",
