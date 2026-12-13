@@ -34,7 +34,6 @@ export async function getUserFavorites() {
 
       return (
         favorites
-          // @ts-expect-error - blog relation may be typed as nullable
           .map((fav) => fav.blog)
           .filter((blog): blog is NonNullable<typeof blog> => blog !== null)
       );

@@ -1,7 +1,7 @@
 "use server";
 import prisma from "@/prisma/prisma";
-import { BlogResponse, BlogWithUser } from "@/types";
-import { baseUrl } from "../utils";
+import type { BlogResponse, BlogWithUser } from "@/types";
+import { blogSelect } from "@/prisma/select";
 
 // return random featured blogs
 export const getRandomBlogs = async () => {
@@ -21,7 +21,31 @@ export const fetchBlogs = async ({
 }: {
   pageParam?: number;
 }): Promise<BlogResponse> => {
-  const res = await fetch(`${baseUrl}/api/v1/blogs?page=${pageParam}`);
-  if (!res.ok) throw new Error("Failed to fetch blogs");
-  return res.json();
+  const limit = 15;
+  const page = Math.max(1, Math.floor(pageParam));
+  const skip = (page - 1) * limit;
+  const where = { status: "PUBLISHED" as const };
+
+  const [data, total] = await Promise.all([
+    prisma.blog.findMany({
+      where,
+      select: blogSelect,
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.blog.count({ where }),
+  ]);
+
+  return {
+    data: data as BlogResponse["data"],
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      hasNextPage: skip + limit < total,
+      nextPage: skip + limit < total ? page + 1 : null,
+    },
+  };
 };
